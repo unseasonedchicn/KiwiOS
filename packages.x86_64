@@ -1,3 +1,4 @@
+apparmor
 alsa-utils
 amd-ucode
 arch-install-scripts
@@ -51,7 +52,8 @@ less
 lftp
 libfido2
 libusb-compat
-linux
+linux-zen
+linux-zen-headers
 linux-atm
 linux-firmware
 linux-firmware-marvell
@@ -113,6 +115,7 @@ testdisk
 tmux
 tpm2-tools
 tpm2-tss
+ufw
 udftools
 usb_modeswitch
 usbmuxd
@@ -128,3 +131,4 @@ xdg-utils
 xfsprogs
 xl2tpd
 zsh
+zram-generator
