@@ -1,7 +1,7 @@
 use color_eyre::{eyre::{Ok, Result}, owo_colors::style};
 use crossterm::event::KeyCode;
 use ratatui::{
-    DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Widget}
+    DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Paragraph, Widget}
 };
 
 //comit
@@ -83,7 +83,7 @@ fn render(frame: &mut Frame, app_state:&mut AppState) {
 
     Block::bordered()
     .border_type(ratatui::widgets::BorderType::Rounded)
-    .fg(Color::Green)
+    .fg(Color::LightGreen)
     .render(border_area, frame.buffer_mut());
  
     let list = List::new(
@@ -97,5 +97,6 @@ fn render(frame: &mut Frame, app_state:&mut AppState) {
 
     frame.render_stateful_widget(list, inner_area, &mut app_state.list_state);
 
-    //Paragraph::new("| KIWI OS INSTALLER |").render(frame.area(), frame.buffer_mut());
+    Paragraph::new("| KIWI OS INSTALLER |")
+    .render(border_area, frame.buffer_mut());
 }
