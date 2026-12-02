@@ -4,6 +4,8 @@ use ratatui::{
     DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Widget}
 };
 
+//comit
+
 #[derive(Debug, Default)]
 struct AppState {
     items:Vec<TodoItem>,
