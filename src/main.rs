@@ -17,28 +17,45 @@ struct AppState {
 #[derive(Debug, Default)]
 struct TodoItem { 
     is_done: bool,
+    selectable: bool,
+    tag: String,
     description: String,
+}
+
+fn openmainmenu(app_state: &mut AppState) {
+    app_state.items.clear();
+
+    app_state.items.push(TodoItem {
+          is_done: false,
+          selectable: true,
+          tag: String::from("run"),
+          description: String::from("Run Installer"), 
+        });
+    app_state.items.push(TodoItem {
+          is_done: false,
+          selectable: true,
+          tag: String::from("viewstatus"),
+          description: String::from("View Status"), 
+        });
+    app_state.items.push(TodoItem {
+          is_done: false,
+          selectable: true,
+          tag: String::from("help"),
+          description: String::from("Help"), 
+        });
+    app_state.items.push(TodoItem {
+          is_done: false,
+          selectable: true,
+          tag: String::from("exitmain"),
+          description: String::from("Exit"), 
+        });
+
+    app_state.list_state.select(Some(0));
 }
 
 fn main() -> Result<()> {
     let mut state = AppState::default();
-    state.items.push(TodoItem {
-          is_done: false,
-          description: String::from("Run Installer"), 
-        });
-    state.items.push(TodoItem {
-          is_done: false,
-          description: String::from("View Status"), 
-        });
-    state.items.push(TodoItem {
-          is_done: false,
-          description: String::from("Help"), 
-        });
-    state.items.push(TodoItem {
-          is_done: false,
-          description: String::from("Exit"), 
-        });
-    state.list_state.select(Some(0));
+    openmainmenu(&mut state);
     color_eyre::install()?;
 
     let terminal = ratatui::init();
@@ -50,25 +67,101 @@ fn main() -> Result<()> {
 }
 
 fn showhelp(app_state: &mut AppState) {
-    app_state.items.drain(0..4);
+    app_state.items.clear();
 
     app_state.items.push(TodoItem {
         is_done: false,
+        selectable: false,
+        tag: String::from("longhelp"),
         description: String::from(
-            "Kiwi OS comes preinstalled with an installer. This installer fully installs the operating system. The installer may take up to 15 hours to complete. It is highly recommended that you do not let your system shut down during this time, as it can lead to corruption or an incomplete installation. For more help, please visit the GitHub link below!"
+            "Get help from the link below!"
         ),
     });
 
     app_state.items.push(TodoItem {
           is_done: false,
+          selectable: false,
+          tag: String::from("githublink"),
           description: String::from("https://github.com/unseasonedchicn/KiwiOS"), 
         });
 
     app_state.items.push(TodoItem {
           is_done: false,
-          description: String::from("Exit"), 
+          selectable: true,
+          tag: String::from("exithelp"),
+          description: String::from("Back"), 
         });
+
+    app_state.list_state.select(Some(2));
 }
+
+fn runinstall(app_state: &mut AppState) {
+    app_state.items.clear();
+
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: false,
+        tag: String::from("runinstalllabel"),
+        description: String::from(
+            "Run Install?"
+        ),
+    });
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: false,
+        tag: String::from("warning"),
+        description: String::from(
+            "WARNING!!! The install may take hours!!"
+        )
+    });
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: true,
+        tag: String::from("noinstall"),
+        description: String::from(
+            "No"
+        ),
+    });
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: true,
+        tag: String::from("yesinstall"),
+        description: String::from(
+            "Yes"
+        ),
+    });
+    
+    app_state.list_state.select(Some(2));
+}
+
+fn selectnext(app_state: &mut AppState) {
+    let len = app_state.items.len();
+    if len == 0 { return; }
+
+    let start = app_state.list_state.selected().unwrap_or(0);
+    for offset in 1..=len {
+        let idx = (start + offset) % len;
+        if app_state.items[idx].selectable {
+            app_state.list_state.select(Some(idx));
+            break;
+        }
+    }
+}
+
+fn selectprev(app_state: &mut AppState) {
+    let len = app_state.items.len();
+    if len == 0 { return; }
+
+    let start = app_state.list_state.selected().unwrap_or(0);
+    for offset in 1..=len {
+        let idx = (start + len - offset) % len;
+        if app_state.items[idx].selectable {
+            app_state.list_state.select(Some(idx));
+            break;
+        }
+    }
+}
+
 
 fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
     loop {
@@ -79,18 +172,20 @@ fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
             if key.kind == KeyEventKind::Press {
                 match key.code {
                 ratatui::crossterm::event::KeyCode::Down => {
-                    app_state.list_state.select_next();
+                    selectnext(app_state);
                 }
                 ratatui::crossterm::event::KeyCode::Up => {
-                    app_state.list_state.select_previous();
+                    selectprev(app_state);
                 }
                 ratatui::crossterm::event::KeyCode::Enter => {
                     if let Some(index) = app_state.list_state.selected() {
-                        if index == 2 {
-                            showhelp(app_state);
-                        }
-                        if index == 3 {
-                            break;
+                        match app_state.items[index].tag.as_str() {
+                            "help" => showhelp(app_state),
+                            "exitmain" => break,
+                            "exithelp" => openmainmenu(app_state),
+                            "noinstall" => openmainmenu(app_state),
+                            "run" => runinstall(app_state),
+                            _ => {}
                         }
                     }
                 }
@@ -120,7 +215,17 @@ fn render(frame: &mut Frame, app_state:&mut AppState) {
         app_state
         .items
         .iter()
-        .map(|x| ListItem::from(x.description.clone()))
+        .map(|x| {
+            let item = ListItem::from(x.description.clone());
+
+            if x.tag == "warning" {
+                item.style(Style::default().fg(Color::Yellow))
+            } else if x.selectable == false {
+                item.style(Style::default().fg(Color::Rgb(4, 41, 3)))
+            } else {
+                item
+            }
+        })
     )
     .highlight_style(Style::default().fg(Color::White))
     .highlight_symbol(">> ");
