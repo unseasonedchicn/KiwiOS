@@ -1,7 +1,9 @@
+use std::ops::Index;
+
 use color_eyre::{eyre::{Ok, Result}, owo_colors::style};
 use crossterm::event::KeyCode;
 use ratatui::{
-    DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Paragraph, Widget}
+    DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Paragraph, Widget, Wrap}
 };
 
 //comit
@@ -47,6 +49,27 @@ fn main() -> Result<()> {
     result
 }
 
+fn showhelp(app_state: &mut AppState) {
+    app_state.items.drain(0..4);
+
+    app_state.items.push(TodoItem {
+        is_done: false,
+        description: String::from(
+            "Kiwi OS comes preinstalled with an installer. This installer fully installs the operating system. The installer may take up to 15 hours to complete. It is highly recommended that you do not let your system shut down during this time, as it can lead to corruption or an incomplete installation. For more help, please visit the GitHub link below!"
+        ),
+    });
+
+    app_state.items.push(TodoItem {
+          is_done: false,
+          description: String::from("https://github.com/unseasonedchicn/KiwiOS"), 
+        });
+
+    app_state.items.push(TodoItem {
+          is_done: false,
+          description: String::from("Exit"), 
+        });
+}
+
 fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
     loop {
         //rendering
@@ -55,14 +78,21 @@ fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
         if let Event::Key(key) = event::read()? {
             if key.kind == KeyEventKind::Press {
                 match key.code {
-                ratatui::crossterm::event::KeyCode::Esc => {
-                    break;
-                }
                 ratatui::crossterm::event::KeyCode::Down => {
                     app_state.list_state.select_next();
                 }
                 ratatui::crossterm::event::KeyCode::Up => {
                     app_state.list_state.select_previous();
+                }
+                ratatui::crossterm::event::KeyCode::Enter => {
+                    if let Some(index) = app_state.list_state.selected() {
+                        if index == 2 {
+                            showhelp(app_state);
+                        }
+                        if index == 3 {
+                            break;
+                        }
+                    }
                 }
                 _ => {}
             }
