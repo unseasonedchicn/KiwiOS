@@ -135,29 +135,17 @@ fn runinstall(app_state: &mut AppState) {
 }
 
 fn selectnext(app_state: &mut AppState) {
-    let len = app_state.items.len();
-    if len == 0 { return; }
-
-    let start = app_state.list_state.selected().unwrap_or(0);
-    for offset in 1..=len {
-        let idx = (start + offset) % len;
-        if app_state.items[idx].selectable {
-            app_state.list_state.select(Some(idx));
-            break;
-        }
+    if let Some(index) = app_state.list_state.selected() {
+        app_state.list_state.select(Some(index + 1));   
     }
 }
 
 fn selectprev(app_state: &mut AppState) {
-    let len = app_state.items.len();
-    if len == 0 { return; }
-
-    let start = app_state.list_state.selected().unwrap_or(0);
-    for offset in 1..=len {
-        let idx = (start + len - offset) % len;
-        if app_state.items[idx].selectable {
-            app_state.list_state.select(Some(idx));
-            break;
+    if let Some(index) = app_state.list_state.selected() {
+        if index > 0 {
+            if app_state.items[index - 1].selectable == true {
+                app_state.list_state.select(Some(index - 1));   
+            }
         }
     }
 }
