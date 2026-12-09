@@ -15,6 +15,7 @@ livecd/volid: Gentoo-amd64-@DATESTAMP@
 livecd/cdtar: /usr/share/catalyst/livecd/cdtar/grub-theme-gentoo_frosted.tar.bz2
 
 livecd/rcadd: dbus|default gpm|default NetworkManager|default
+livecd/root_overlay: @REPO_DIR@/releases/overlays/kiwi/root_overlay
 
 boot/kernel: gentoo
 
