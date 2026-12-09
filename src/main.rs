@@ -1,12 +1,14 @@
+use core::num;
+use std::{process::Command, string};
 use std::ops::Index;
-
+use std::thread;
 use color_eyre::{eyre::{Ok, Result}, owo_colors::style};
 use crossterm::event::KeyCode;
 use ratatui::{
     DefaultTerminal, Frame, crossterm::event::{self, Event, KeyEventKind}, layout::{self, Constraint, Layout}, style::{Color, Style, Stylize}, widgets::{Block, List, ListItem, ListState, Paragraph, Widget, Wrap}
 };
 
-//comit
+mod  commands;
 
 #[derive(Debug, Default)]
 struct AppState {
@@ -63,7 +65,89 @@ fn main() -> Result<()> {
 
     ratatui::restore();
 
-    result
+    if result? {
+        commands::runinstallstart();
+    }
+
+    Ok(())
+}
+
+fn selectdisk(app_state: &mut AppState) {
+    app_state.items.clear();
+
+    let output = Command::new("lsblk")
+        .arg("-l")
+        .arg("-a")
+        .output()
+        .expect("Failed to execute command");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut numi = 0;
+
+    for i in stdout.lines() {
+        numi += 1;
+        if numi == 1 {
+            app_state.items.push(TodoItem {
+            is_done: false,
+            selectable: true,
+            tag: String::from("lsbl") + &numi.to_string(),
+            description: i.to_string(), 
+        });
+        } else {
+            app_state.items.push(TodoItem {
+            is_done: false,
+            selectable: true,
+            tag: String::from("lsblk") + &numi.to_string(),
+            description: i.to_string(), 
+        });
+        }
+    }
+
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: true,
+        tag: String::from("exitlsblk"),
+        description: String::from("Exit"), 
+    });
+}
+
+fn selecteddisk(app_state: &mut AppState, num: &mut String) {
+    app_state.items.clear();
+    app_state.list_state.select(Some(1));
+    *app_state.list_state.offset_mut() = 0;
+
+    let output = Command::new("lsblk")
+        .arg("-l")
+        .arg("-a")
+        .arg("-n")
+        .arg("-o")
+        .arg("NAME")
+        .output()
+        .expect("Failed to execute command");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut numi = 1;
+
+    for i in stdout.lines() {
+        numi += 1;
+        if &mut numi.to_string() == num {
+            app_state.items.push(TodoItem {
+                is_done: false,
+                selectable: false,
+                tag: String::from("lsblkselectedlabel"),
+                description: format!("Selected disk:  {i}"), 
+            });
+        }
+    }
+
+    app_state.items.push(TodoItem {
+        is_done: false,
+        selectable: true,
+        tag: String::from("exitselectedlsblk"),
+        description: String::from(
+            "Abort"
+        ),
+    });
 }
 
 fn showhelp(app_state: &mut AppState) {
@@ -151,7 +235,7 @@ fn selectprev(app_state: &mut AppState) {
 }
 
 
-fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
+fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<bool> {
     loop {
         //rendering
         terminal.draw(|f| render(f, app_state))?;
@@ -167,14 +251,23 @@ fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
                 }
                 ratatui::crossterm::event::KeyCode::Enter => {
                     if let Some(index) = app_state.list_state.selected() {
+                        let mut lsblk = String::from(app_state.items[index].tag.as_str());
                         match app_state.items[index].tag.as_str() {
                             "help" => showhelp(app_state),
-                            "exitmain" => break,
+                            "exitmain" => return Ok(false),
                             "exithelp" => openmainmenu(app_state),
                             "noinstall" => openmainmenu(app_state),
-                            "run" => runinstall(app_state),
+                            "exitlsblk" => openmainmenu(app_state),
+                            "run" => selectdisk(app_state),
+                            "yesinstall" => return Ok(true),
+                            "exitselectedlsblk" => openmainmenu(app_state),
+                            _ if lsblk.starts_with("lsblk") => {
+                                lsblk.retain(|c| !c.is_alphabetic());
+                                selecteddisk(app_state, &mut lsblk);
+                            }
                             _ => {}
                         }
+ 
                     }
                 }
                 _ => {}
@@ -183,7 +276,7 @@ fn run(mut terminal: DefaultTerminal, app_state: &mut AppState) -> Result<()> {
         }
 
     }
-    Ok(())
+    Ok(false)
 }
 
 fn render(frame: &mut Frame, app_state:&mut AppState) {
