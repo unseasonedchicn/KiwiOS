@@ -1,0 +1,5 @@
+NAME="KiwiOS"
+PRETTY_NAME="KiwiOS"
+ID=kiwios
+VERSION_ID="0.4"
+HOME_URL="https://github.com/unseasonedchicn/KiwiOS"
